@@ -1,0 +1,148 @@
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Second sprite package: redone thinking sprite with round goggle lenses showing the eyes through amber glass, a head-scratch wrong-answer sprite, two back-view climbing frames, and two frill-sway idle frames.</h2>
+<div style="background: var(--surface-1); border-radius:12px; padding:20px; font-family:var(--font-sans);">
+  <div id="grid2" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px;"></div>
+</div>
+<script>
+(function(){
+  var C = {K:"#2a2018", C:"#ead7b5", R:"#c1734d", G:"#e8b87a", B:"#4a3826", E:"#2a2018"};
+
+  var base = [
+    "....KCCCCCCCCCCCCK......",
+    "...KCCCCCCCCCCCCCCK.....",
+    "...KBBGGGGBBGGGGBBK.....",
+    "...KBBGGGGBBGGGGBBK.....",
+    ".RRKCCCCCCCCCCCCCCKRR...",
+    "RRRKCCCECCCCCCECCCKRRR..",
+    ".RRKCCCECCCCCCECCCKRR...",
+    "...KCCCCCCKKCCCCCCK.....",
+    "....KCCCCCCCCCCCCK......",
+    ".....KRRCCCCCCRRK.......",
+    ".....KRCCCCCCCCRK.......",
+    "....RKRCCCCCCCCRKR......",
+    "....RKRCCCCCCCCRKR......",
+    ".....KRCCCCCCCCRK.......",
+    ".....KBBBBGGBBBBK.......",
+    ".....KRCCCCCCCCRK.......",
+    ".....KRRCCCCCCRRKRR.....",
+    "......KRRRRRRRRK.RRR....",
+    ".......KRRK.KRRK........",
+    ".......KRRK.KRRK........",
+    "......KRRRK.KRRRK......."
+  ];
+
+  function v(edits){
+    var m = base.slice();
+    for(var k in edits){ m[parseInt(k)] = edits[k]; }
+    return m;
+  }
+
+  var thinking = v({
+    2:"...KCCCCCCCCCCCCCCK.....",
+    3:"...KCCCCCCCCCCCCCCK.....",
+    4:".RRKCKGGGKBBKGGGKCKRR...",
+    5:"RRRKCKGEGKBBKGEGKCKRRR..",
+    6:".RRKCKGGGKBBKGGGKCKRR...",
+    7:"...KCCCCCCCKKCCCCCK....."
+  });
+
+  var wrong = v({
+    0:"....KCCCCCCCCCCCCKRR....",
+    1:"...KCCCCCCCCCCCCCCKR....",
+    2:"...KBBGGGGBBGGGGBBKR....",
+    3:"...KBBGGGGBBGGGGBBKR....",
+    5:"RRRKCCCCCCCCCCCCCCKRRR..",
+    6:".RRKCCEECCCCCEECCCKRR...",
+    7:"...KCCCCCKCKCKCCCCK....."
+  });
+
+  var climbBody = {
+    1:"...KRRRRRRRRRRRRRRK.....",
+    2:"...KBBBBBBBBBBBBBBK.....",
+    3:"...KRRRRRRRRRRRRRRK.....",
+    4:".RRKRRRRRRRRRRRRRRKRR...",
+    5:"RRRKRRRRRRRRRRRRRRKRRR..",
+    6:".RRKRRRRRRRRRRRRRRKRR...",
+    7:"...KRRRRRRRRRRRRRRK.....",
+    8:"....KRRRRRRRRRRRRK......",
+    9:".....KRRRRRRRRRRK.......",
+    10:".....KRRRRRRRRRRK.......",
+    11:".....KRRRRRRRRRRK.......",
+    12:".....KRRRRRRRRRRK.......",
+    13:".....KRRRRRRRRRRK.......",
+    14:".....KBBBBBBBBBBK.......",
+    15:".....KRRRRRRRRRRK.......",
+    16:".....KRRRRRRRRRRK.......",
+    17:"......KRRRRRRRRK........"
+  };
+
+  function cv2(extra){
+    var e = {};
+    for(var k in climbBody){ e[k] = climbBody[k]; }
+    for(var k2 in extra){ e[k2] = extra[k2]; }
+    return v(e);
+  }
+
+  var climbA = cv2({
+    0:"..RRKRRRRRRRRRRRRKRR....",
+    18:".......KRK..KRRK........",
+    19:"............KRRK........",
+    20:"............KRRRK......."
+  });
+
+  var climbB = cv2({
+    0:"....KRRRRRRRRRRRRK......",
+    2:".RRKBBBBBBBBBBBBBBKRR...",
+    18:".......KRRK..KRK........",
+    19:".......KRRK.............",
+    20:"......KRRRK............."
+  });
+
+  var frillMid = v({
+    4:"..RKCCCCCCCCCCCCCCKR....",
+    5:".RRKCCCECCCCCCECCCKRR...",
+    6:"RRRKCCCECCCCCCECCCKRRR.."
+  });
+
+  var frillDown = v({
+    4:"...KCCCCCCCCCCCCCCK.....",
+    5:"..RKCCCECCCCCCECCCKR....",
+    6:".RRKCCCECCCCCCECCCKRR...",
+    7:"..RKCCCCCCKKCCCCCCKR...."
+  });
+
+  var sprites = [
+    { name:"thinking v2", use:"round lenses · eyes visible through amber", map: thinking },
+    { name:"wrong answer", use:"head scratch + squint · 'let's look again'", map: wrong },
+    { name:"climb A", use:"back view · reaching up", map: climbA },
+    { name:"climb B", use:"back view · pulling up", map: climbB },
+    { name:"idle · frills mid", use:"sway frame 2", map: frillMid },
+    { name:"idle · frills down", use:"sway frame 3", map: frillDown }
+  ];
+
+  var grid = document.getElementById("grid2");
+  var scale = 6;
+  sprites.forEach(function(s){
+    var tile = document.createElement("div");
+    tile.style.cssText = "background:transparent; border:1px solid var(--border-light); border-radius:8px; padding:14px 10px 10px; text-align:center;";
+    var cv = document.createElement("canvas");
+    cv.width = 24*scale; cv.height = 21*scale;
+    cv.style.cssText = "image-rendering:pixelated; max-width:100%;";
+    var ctx = cv.getContext("2d");
+    s.map.forEach(function(row, y){
+      for(var x=0; x<row.length; x++){
+        var ch = row[x];
+        if(ch !== "."){ ctx.fillStyle = C[ch]; ctx.fillRect(x*scale, y*scale, scale, scale); }
+      }
+    });
+    tile.appendChild(cv);
+    var l1 = document.createElement("p");
+    l1.textContent = s.name;
+    l1.style.cssText = "margin:8px 0 2px; font-size:13px; font-weight:600; color:#ead7b5; font-family:var(--font-mono);";
+    var l2 = document.createElement("p");
+    l2.textContent = s.use;
+    l2.style.cssText = "margin:0; font-size:11px; color:#8a8172;";
+    tile.appendChild(l1); tile.appendChild(l2);
+    grid.appendChild(tile);
+  });
+})();
+</script>

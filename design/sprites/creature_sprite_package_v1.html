@@ -1,0 +1,101 @@
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Six-sprite package for the workshop creature: idle, two walk frames, thinking with goggles over eyes, talking with raised arm, and celebrating with both arms up, each rendered as pixel art on dark tiles with usage labels.</h2>
+<div style="background: var(--surface-1); border-radius:12px; padding:20px; font-family:var(--font-sans);">
+  <div id="grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px;"></div>
+</div>
+<script>
+(function(){
+  var C = {K:"#2a2018", C:"#ead7b5", R:"#c1734d", G:"#e8b87a", B:"#4a3826", E:"#2a2018"};
+
+  var base = [
+    "....KCCCCCCCCCCCCK......",
+    "...KCCCCCCCCCCCCCCK.....",
+    "...KBBGGGGBBGGGGBBK.....",
+    "...KBBGGGGBBGGGGBBK.....",
+    ".RRKCCCCCCCCCCCCCCKRR...",
+    "RRRKCCCECCCCCCECCCKRRR..",
+    ".RRKCCCECCCCCCECCCKRR...",
+    "...KCCCCCCKKCCCCCCK.....",
+    "....KCCCCCCCCCCCCK......",
+    ".....KRRCCCCCCRRK.......",
+    ".....KRCCCCCCCCRK.......",
+    "....RKRCCCCCCCCRKR......",
+    "....RKRCCCCCCCCRKR......",
+    ".....KRCCCCCCCCRK.......",
+    ".....KBBBBGGBBBBK.......",
+    ".....KRCCCCCCCCRK.......",
+    ".....KRRCCCCCCRRKRR.....",
+    "......KRRRRRRRRK.RRR....",
+    ".......KRRK.KRRK........",
+    ".......KRRK.KRRK........",
+    "......KRRRK.KRRRK......."
+  ];
+
+  function variant(edits){
+    var m = base.slice();
+    for(var k in edits){ m[parseInt(k)] = edits[k]; }
+    return m;
+  }
+
+  var sprites = [
+    { name:"idle", use:"default · pacing pauses", map: base },
+    { name:"walk A", use:"floor patrol, frame 1", map: variant({
+        18:"......KRRK...KRRK.......",
+        19:"......KRRK...KRRK.......",
+        20:".....KRRRK....KRRRK....."
+      }) },
+    { name:"walk B", use:"floor patrol, frame 2", map: variant({
+        18:".......KRRKKRRK.........",
+        19:".......KRRKKRRK.........",
+        20:"......KRRRKKRRRK........"
+      }) },
+    { name:"thinking", use:"goggles down · generating lesson", map: variant({
+        2:"...KCCCCCCCCCCCCCCK.....",
+        3:"...KCCCCCCCCCCCCCCK.....",
+        5:"RRRKBBGGGGBBGGGGBBKRRR..",
+        6:".RRKBBGGGGBBGGGGBBKRR...",
+        7:"...KCCCCCCCKKCCCCCK....."
+      }) },
+    { name:"talking", use:"asking the question", map: variant({
+        8:"....KCCCCCKKCCCCCK......",
+        9:".....KRRCCCCCCRRKR......",
+        10:".....KRCCCCCCCCRKR......",
+        11:"....RKRCCCCCCCCRK.......",
+        12:"....RKRCCCCCCCCRK......."
+      }) },
+    { name:"celebrating", use:"correct answer · lamp flares", map: variant({
+        7:"...KCCCCCKKKKCCCCCK.....",
+        8:"..R.KCCCCCCCCCCCCK.R....",
+        9:"...R.KRRCCCCCCRRK.R.....",
+        10:"....RKRCCCCCCCCRKR......",
+        11:".....KRCCCCCCCCRK.......",
+        12:".....KRCCCCCCCCRK......."
+      }) }
+  ];
+
+  var grid = document.getElementById("grid");
+  var scale = 6;
+  sprites.forEach(function(s){
+    var tile = document.createElement("div");
+    tile.style.cssText = "background:transparent; border:1px solid var(--border-light); border-radius:8px; padding:14px 10px 10px; text-align:center;";
+    var cv = document.createElement("canvas");
+    cv.width = 24*scale; cv.height = 21*scale;
+    cv.style.cssText = "image-rendering:pixelated; max-width:100%;";
+    var ctx = cv.getContext("2d");
+    s.map.forEach(function(row, y){
+      for(var x=0; x<row.length; x++){
+        var ch = row[x];
+        if(ch !== "."){ ctx.fillStyle = C[ch]; ctx.fillRect(x*scale, y*scale, scale, scale); }
+      }
+    });
+    tile.appendChild(cv);
+    var l1 = document.createElement("p");
+    l1.textContent = s.name;
+    l1.style.cssText = "margin:8px 0 2px; font-size:13px; font-weight:600; color:#ead7b5; font-family:var(--font-mono);";
+    var l2 = document.createElement("p");
+    l2.textContent = s.use;
+    l2.style.cssText = "margin:0; font-size:11px; color:#8a8172;";
+    tile.appendChild(l1); tile.appendChild(l2);
+    grid.appendChild(tile);
+  });
+})();
+</script>
