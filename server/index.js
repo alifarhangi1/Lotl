@@ -225,6 +225,14 @@ async function checkEnvFile(initial = false) {
 
 setInterval(() => checkEnvFile(), 3000).unref();
 
+// ---- launch intro gate (SPEC-launch-intro.md) ------------------------------
+// In-memory, not persisted: "once" here means once per running server
+// process (i.e. once per `lotl` launch), not once per browser tab. The first
+// caller — any tab — gets eligible:true and flips the flag for everyone else,
+// so a refresh or a second tab visiting /intro never replays it.
+
+let introConsumed = false;
+
 // ---- SSE clients -----------------------------------------------------------
 
 const sseClients = new Set();
@@ -518,6 +526,13 @@ async function processSession(event) {
       lesson: toGarageLesson(id, project, raw),
       usage: { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, costUsd: lessonCostUsd },
     });
+    // In-process signal only (SPEC-global-install-autofocus.md) — bin/lotl.js
+    // requires this file into the same process and listens for this to raise
+    // the dedicated Chrome window. No-op when run as plain `node
+    // server/index.js` (no listener attached), and deliberately NOT an SSE
+    // client of our own: this only fires once a lesson has actually broadcast,
+    // which already required a real listener per the gate above.
+    process.emit("lotl:lesson");
     advanceProgress(event.session_id, allSteps.length);
     console.log(`[lotl] lesson #${id} served · concept: ${raw.concept} · $${lessonCostUsd.toFixed(4)}`);
   } catch (err) {
@@ -550,6 +565,36 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// ---- static garage app (`app/dist`, built via `npm run build`) ------------
+// Only present when launched through `bin/lotl.js` / a built release — the
+// day-to-day dev workflow (`node server/index.js` + `vite dev` on its own
+// port) never touches this, since app/dist won't exist yet. Client routes
+// (e.g. /intro) have no extension, so they fall back to index.html.
+
+const APP_DIST = path.join(__dirname, "..", "app", "dist");
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".json": "application/json; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+};
+
+function serveStatic(req, res) {
+  if (req.method !== "GET" || !fs.existsSync(APP_DIST)) return false;
+  const urlPath = decodeURIComponent(req.url.split("?")[0]);
+  const hasExt = path.extname(urlPath) !== "";
+  const filePath = path.join(APP_DIST, hasExt ? urlPath : "/index.html");
+  if (!filePath.startsWith(APP_DIST) || !fs.existsSync(filePath)) return false;
+  res.writeHead(200, { "Content-Type": MIME_TYPES[path.extname(filePath)] || "application/octet-stream" });
+  fs.createReadStream(filePath).pipe(res);
+  return true;
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, CORS);
@@ -562,6 +607,13 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && req.url === "/status") {
     return json(res, 200, { ok: true, ...keyState() });
+  }
+
+  // --- launch intro eligibility (SPEC-launch-intro.md) -----------------
+  if (req.method === "GET" && req.url === "/intro-status") {
+    const eligible = !introConsumed;
+    introConsumed = true;
+    return json(res, 200, { ok: true, eligible });
   }
 
   // --- SSE: the garage's ear ------------------------------------------
@@ -622,7 +674,19 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (serveStatic(req, res)) return;
   json(res, 404, { ok: false, error: "not found" });
+});
+
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(
+      `[lotl] port ${PORT} is already in use — another Lotl server is probably still running. ` +
+        `Stop it first, or if this is stale, find and kill whatever's holding :${PORT}.`
+    );
+    process.exit(1);
+  }
+  throw err;
 });
 
 server.listen(PORT, HOST, () => {

@@ -1,86 +1,95 @@
 # Lotl
 
-A little creature that lives in a garage next to your terminal and teaches you
-what Claude Code just did — one concept per session, under 90 seconds.
+A little creature that lives in a garage next to your terminal and teaches
+you what Claude Code just did — one concept per turn, under 90 seconds.
 
-## How it works
+You keep vibe-coding. Lotl quietly turns each real edit into a tiny lesson,
+so you actually understand the code piling up in your repo.
 
-1. Claude Code finishes a session → the **Stop** hook fires `hook/lotl-hook.js`
-2. The hook relays the event (transcript path + cwd) to the local Lotl server
-3. The server mines the session transcript, generates one lesson, and pushes it
-   to the garage tab *(lesson generation: coming next)*
+## Get started
 
-Everything runs on `127.0.0.1`. Your code never leaves your machine except the
-lesson-generation call to the Anthropic API, using **your own API key**.
-
-## The garage (v0.1 draft)
-
-The garage UI lives in `app/` — a standalone React + Vite page per
-`SPEC-v0.1.md` (no backend integration yet):
+One-time setup:
 
 ```bash
-cd app
-npm install
-npm run dev
+npm install -g lotl-cli
 ```
 
-Press **L** (or click the bell at the top of the ladder) to drop the demo
-lesson. Esc or clicking outside the card dismisses it. Mute is top-right.
-
-## Setup (v0)
-
-**1. Start the server** (zero dependencies, Node 18+):
+Then, from any directory:
 
 ```bash
-node server/index.js
+lotl
 ```
 
-**2. Register the hook.** Add this to `~/.claude/settings.json`
-(create the `hooks` key if it doesn't exist), replacing the path with the
-absolute path to this repo:
+That's it. This one command:
 
-```json
-{
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node /ABSOLUTE/PATH/TO/lotl/hook/lotl-hook.js"
-          }
-        ]
-      }
-    ]
-  }
-}
+- starts the local Lotl server (`127.0.0.1:4321` — nothing leaves your machine)
+- registers itself with Claude Code, so it automatically hears when a session goes idle
+- opens the garage in its own dedicated Chrome window
+
+First run takes a few extra seconds to build the garage UI — every run after
+that is instant.
+
+> Running from a clone instead of the installed package? `node bin/lotl.js`
+> from the repo root does the same thing.
+
+## Bring your own key
+
+Lotl runs in a **free demo mode** with no setup — press **L** in the garage
+to see a sample lesson and get a feel for it.
+
+To get real lessons generated from your actual Claude Code sessions, add
+your own Anthropic API key. The garage will prompt you for this, or you can
+do it yourself:
+
+```bash
+echo "ANTHROPIC_API_KEY=your-key-here" >> ~/.lotl/.env
 ```
 
-**3. Test it.** Run any Claude Code session in any project. When it goes idle,
-the server terminal should print:
+Get a key at [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys).
+Lotl picks it up automatically within a few seconds — no restart needed. Your
+code and transcripts never leave your machine; the only outbound call is the
+lesson-generation request to Anthropic's API, billed to your own key. Lessons
+cost a fraction of a cent each — a running total is visible in the garage
+(hover the usage indicator in the top bar).
 
-```
-[lotl] session ended · project: /your/project · transcript: /path/to/transcript.jsonl
-[lotl] transcript has N entries — ready to mine
-```
+## Using it
 
-If you see that, the pipeline is alive.
+`lotl` runs in its own terminal tab or pane — alongside wherever Claude Code
+is running, not inside it. Start it once and leave it running in the
+background; you don't re-run it per session or per prompt. It just needs to
+already be up before a Claude Code turn ends, since the Stop hook depends on
+a live server to talk to.
 
-> Note: verify the exact hook config shape against the current Claude Code
-> hooks docs (`/hooks` in Claude Code shows an interactive setup menu, which is
-> the safest way to register it). Hook APIs evolve.
+1. Prompt Claude Code and let it work, same as always.
+2. When the turn ends and Claude Code goes idle, Lotl checks whether
+   anything worth teaching happened (an actual edit — chatting or read-only
+   turns are skipped).
+3. If so, a lesson appears in the garage, and the garage window raises
+   itself to the front automatically — you don't need to go find the tab.
+   It won't steal your keyboard focus doing this: everything in the garage
+   is mouse-only, so wherever you were typing stays exactly where it was.
+4. One concept, one question, three options. Answer it — right or wrong,
+   you get a short explanation, plus a prompt-suggestion you can paste
+   straight into your next Claude Code message if you want to poke at the
+   concept further.
 
-## Roadmap
+Leave the garage window open while you work — that's what it's watching for.
+Close it and lessons just wait quietly until you reopen it; nothing is lost,
+nothing queues up and dumps on you all at once.
 
-- [x] Stop hook → server pipeline
-- [ ] Transcript parser (tool calls + Claude's reasoning)
-- [ ] Lesson generation (Haiku, one concept, one question, 3 options)
-- [ ] SQLite storage (`~/.lotl/lotl.db`)
-- [ ] SSE push to the garage tab
-- [ ] The garage (React + canvas: bench, ladder, lamp, and the little guy)
-- [ ] `npx lotl init` one-command install
+## Known limitations
 
-## Design language (locked)
+**Multiple concurrent Claude Code sessions.** Lotl runs as a single global
+server and window. If you run more than one Claude Code session at once
+(e.g. two different project directories at the same time), Lotl can't tell
+which one you're actually looking at — it only knows which project a
+finished turn came from, not which terminal has your attention. The garage
+window auto-raises for whichever session finishes a turn first, which may
+interrupt you with a lesson from a project you weren't focused on. Known
+gap, not yet solved — Lotl is built and tested around one active session
+at a time.
+
+## Design language
 
 Matte black workshop. Warm light is the only hue — light is feedback, not
-color. One concept per session. The creature owns the space; the lesson wins.
+color. One concept per turn. The creature owns the space; the lesson wins.

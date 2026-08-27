@@ -1,0 +1,21 @@
+{
+  "name": "lotl-cli",
+  "version": "0.4.0",
+  "private": true,
+  "description": "A little creature that lives in a garage next to your terminal and teaches you what Claude Code just did.",
+  "bin": {
+    "lotl": "./bin/lotl.js"
+  },
+  "files": [
+    "bin",
+    "server",
+    "hook",
+    "app/dist"
+  ],
+  "scripts": {
+    "prepublishOnly": "npm --prefix app install && npm --prefix app run build"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
